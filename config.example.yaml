@@ -1,0 +1,49 @@
+mysql:
+  host: 127.0.0.1
+  port: 3306
+  user: cdc_user
+  password: cdc_password
+  serverId: 1001
+  flavor: mysql
+  heartbeat: 5s
+
+rabbitmq:
+  url: amqp://guest:guest@127.0.0.1:5672/
+  exchange: purchase-intentions.events.exchange
+  exchangeType: topic
+  durable: true
+  publisherConfirm: true
+
+health:
+  address: 127.0.0.1:8081
+
+checkpoint:
+  file: ./data/mini-cdc.checkpoint.json
+  onMissingBinlog: fail
+
+watchers:
+  - name: purchase-intention-pending
+    database: commerce
+    table: purchase_intention_outbox
+    events:
+      - insert
+      - update
+    changedFields:
+      - status
+    conditions:
+      - field: status
+        equals: PENDING
+    routingKey: purchase-intentions.created
+    eventType: purchase-intentions.created
+
+  # Para monitorar outra tabela, basta adicionar outro watcher.
+  # - name: payment-approved
+  #   database: default_db
+  #   table: payment
+  #   events: [update]
+  #   changedFields: [status]
+  #   conditions:
+  #     - field: status
+  #       equals: APPROVED
+  #   routingKey: payments.approved
+  #   eventType: payments.approved

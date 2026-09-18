@@ -1,0 +1,15 @@
+[Unit]
+Description=DT2 Mini CDC
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/mini-cdc
+ExecStart=/opt/mini-cdc/mini-cdc --config /opt/mini-cdc/config.yaml
+Restart=always
+RestartSec=3
+User=mini-cdc
+
+[Install]
+WantedBy=multi-user.target
