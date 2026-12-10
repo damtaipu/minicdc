@@ -4,6 +4,85 @@ Serviço CDC pequeno, nativo e sem Docker, escrito em Go. Ele se conecta ao MySQ
 
 Ele **não faz polling SQL na tabela**.
 
+---
+
+## English summary
+
+**minicdc** is a lightweight, native CDC service written in Go. It connects to MySQL using the replication protocol, reads the **binary log (binlog)**, filters events from configured tables, and publishes them to RabbitMQ.
+
+It does **no SQL polling** on your tables.
+
+### Why minicdc?
+
+- **Lightweight:** a single native binary, no Docker, no Kafka, no Debezium.
+- **Runs anywhere:** Windows and Linux, as a foreground process or as a service with systemd.
+- **Fast setup:** configure it in YAML and run it in minutes.
+
+### Features
+
+- Reads MySQL binlog (ROW format)
+- Supports `INSERT`, `UPDATE`, and `DELETE`
+- Monitors multiple tables with a single replication connection
+- Filters by database, table, and column values
+- `changedFields` — avoids republishing an `UPDATE` that didn't change the relevant field
+- Publishes to a RabbitMQ exchange with a routing key per watcher
+- Optional Publisher Confirms
+- Local checkpoint (`binlog-file:position`) with resume after restart
+- HTTP health endpoints (`/health`, `/ready`, `/metrics`)
+- Replication heartbeat
+- Deterministic `eventId` for idempotency, with at-least-once delivery
+
+### How it works
+
+```
+App writes to MySQL
+        |
+        v
+MySQL 8.4 (binlog=ON / ROW / metadata=FULL)
+        |
+        | replication protocol (TCP 3306)
+        v
+mini-cdc
+        |
+        | filters by database / table / operation / condition
+        v
+RabbitMQ
+```
+
+### Quick start
+
+```bash
+go build -o mini-cdc ./cmd/mini-cdc
+./mini-cdc --config ./config.yaml
+```
+
+See `config.example.yaml` for a full example.
+
+### Example payload
+
+```json
+{
+  "eventId": "purchase-intention-pending:mysql-bin.000004:9281:0",
+  "eventType": "purchase-intentions.pending",
+  "occurredAt": "2026-09-16T18:30:00Z",
+  "source": {
+    "database": "default_db",
+    "table": "purchase_intention",
+    "operation": "update",
+    "binlogFile": "mysql-bin.000004",
+    "binlogPosition": 9281
+  },
+  "data": {
+    "id": 123,
+    "status": "PENDING"
+  }
+}
+```
+
+Free and open-source.
+
+---
+
 ## Arquitetura
 
 ```text
